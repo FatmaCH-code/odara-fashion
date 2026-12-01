@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 
 const fmt = (n) => (Number.isInteger(Number(n)) ? String(Number(n)) : Number(n).toFixed(2))
@@ -12,10 +13,11 @@ export default function AnnouncementBar() {
   const [index, setIndex] = useState(0)
 
   const messages = []
+  const offerMessages = new Set()   // these ones open the Offers page when clicked
   if (a.enabled) {
     if (Number(s.freeOver) > 0 && Number(s.flatFee) > 0) messages.push(`Free shipping on orders over $${fmt(s.freeOver)}`)
-    if (settings.sale && settings.sale.enabled && (settings.sale.applied || []).length) messages.push(`${settings.sale.percent}% off selected pieces`)
-    if (settings.bogo && settings.bogo.enabled && (settings.bogo.freeIds || []).length) messages.push('Buy one clothing piece, get a gift piece free')
+    if (settings.sale && settings.sale.enabled && (settings.sale.applied || []).length) { const m = `${settings.sale.percent}% off selected pieces`; messages.push(m); offerMessages.add(m) }
+    if (settings.bogo && settings.bogo.enabled && (settings.bogo.freeIds || []).length) { const m = 'Buy one clothing piece, get a gift piece free'; messages.push(m); offerMessages.add(m) }
     if (w.enabled) messages.push(`Enjoy ${w.percent}% off your first order — join our list`)
     const custom = (a.text || '').trim()
     if (custom && !messages.some(m => m.toLowerCase() === custom.toLowerCase())) messages.push(custom)
@@ -32,7 +34,9 @@ export default function AnnouncementBar() {
 
   return (
     <div className="announcement-bar" role="region" aria-label="Announcements">
-      <p key={current} className="announcement-msg">{current}</p>
+      <p key={current} className="announcement-msg">
+        {offerMessages.has(current) ? <Link to="/offers" className="announcement-link">{current} →</Link> : current}
+      </p>
     </div>
   )
 }

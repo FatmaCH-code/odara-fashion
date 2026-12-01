@@ -7,6 +7,7 @@ import { useProducts } from '../hooks/useProducts'
 import { isFashion, isPerfume, getBrandTabs } from '../utils/categories'
 import odaraEmblem from '../assets/odara-emblem.png'
 import SearchOverlay from './SearchOverlay'
+import { useActiveOffers } from '../pages/Offers'
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -16,6 +17,7 @@ export default function Navbar() {
   const openCart = useUiStore(s => s.openCart)
   const { products } = useProducts()
   const { pathname, search } = useLocation()
+  const { hasOffers } = useActiveOffers()   // the "Offers" link only shows while there is an offer
 
   // Close the phone menu whenever the page changes.
   useEffect(() => { setMobileOpen(false); setMobileGroup(null) }, [pathname, search])
@@ -40,6 +42,7 @@ export default function Navbar() {
 
         {/* Desktop menu */}
         <div className="nav-desktop">
+          {hasOffers && <Link to="/offers" className="nav-link nav-link-offers">Offers</Link>}
           <Link to="/shop?tag=new" className="nav-link">New Arrivals</Link>
           <Link to="/shop?tag=best" className="nav-link">Best Sellers</Link>
 
@@ -79,6 +82,7 @@ export default function Navbar() {
       {/* Phone menu */}
       {mobileOpen && (
         <div className="nav-mobile">
+          {hasOffers && <Link to="/offers" className="nav-link-offers">Offers</Link>}
           <Link to="/shop?tag=new">New Arrivals</Link>
           <Link to="/shop?tag=best">Best Sellers</Link>
 

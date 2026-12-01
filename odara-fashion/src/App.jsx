@@ -20,6 +20,7 @@ import CartPage from './pages/CartPage'
 import CheckoutPage from './pages/CheckoutPage'
 import OrderSuccess from './pages/OrderSuccess'
 import About from './pages/About'
+import Offers from './pages/Offers'
 import AdminLogin from './pages/AdminLogin'
 import AdminDashboard from './pages/AdminDashboard'
 import './styles/globals.css'
@@ -61,6 +62,7 @@ export default function App() {
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/order-success" element={<OrderSuccess />} />
           <Route path="/about" element={<About />} />
+          <Route path="/offers" element={<Offers />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin/*" element={<AdminGuard><AdminDashboard /></AdminGuard>} />
         </Routes>
