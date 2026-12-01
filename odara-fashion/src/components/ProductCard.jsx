@@ -16,7 +16,8 @@ export default function ProductCard({ product, isSale, isNew }) {
 
   const sale = isSale ?? product.isSale
   const fresh = isNew ?? product.isNew
-  const badge = sale ? ['sale', 'Sale'] : fresh ? ['new', 'New'] : product.isBest ? ['best', 'Best Seller'] : null
+  const off = product.originalPrice > product.price ? Math.round((1 - product.price / product.originalPrice) * 100) : 0
+  const badge = sale ? ['sale', off > 0 ? `−${off}%` : 'Sale'] : fresh ? ['new', 'New'] : product.isBest ? ['best', 'Best Seller'] : null
   const { count, average } = summarize(reviews.filter(r => r.productId === product.id))
 
   return (

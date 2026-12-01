@@ -89,6 +89,16 @@ export async function adminUpdateProduct(id, product) {
   return fromRow(data)
 }
 
+// Offers → "% off" sale: change only the price fields of one product.
+export async function adminSetProductSale(id, { price, originalPrice, isSale }) {
+  if (!isSupabaseConfigured) throw new Error('Supabase is not configured yet — see SETUP.md.')
+  const { error } = await supabase
+    .from('products')
+    .update({ price, original_price: originalPrice ?? null, is_sale: !!isSale })
+    .eq('id', id)
+  if (error) throw error
+}
+
 export async function adminDeleteProduct(id) {
   if (!isSupabaseConfigured) throw new Error('Supabase is not configured yet — see SETUP.md.')
   const { error } = await supabase.from('products').delete().eq('id', id)

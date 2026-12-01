@@ -10,6 +10,8 @@ export const DEFAULT_SETTINGS = {
   shipping: { flatFee: 10, freeOver: 0, byZone: true, zones: [5.99, 7.99, 9.99, 12.99, 15.99], international: 29.99 },
   // Buy one clothing item, get one of the admin's chosen gift pieces (freeIds = product ids) free.
   bogo: { enabled: false, freeIds: [] },
+  // "% off" sale on products the admin picks. `applied` = products whose price is currently discounted by it.
+  sale: { enabled: false, percent: 30, ids: [], applied: [] },
 }
 
 const merge = (v) => ({
@@ -17,6 +19,7 @@ const merge = (v) => ({
   welcomeOffer: { ...DEFAULT_SETTINGS.welcomeOffer, ...((v && v.welcomeOffer) || {}) },
   shipping: { ...DEFAULT_SETTINGS.shipping, ...((v && v.shipping) || {}) },
   bogo: { ...DEFAULT_SETTINGS.bogo, ...((v && v.bogo) || {}) },
+  sale: { ...DEFAULT_SETTINGS.sale, ...((v && v.sale) || {}) },
 })
 
 let cached = null

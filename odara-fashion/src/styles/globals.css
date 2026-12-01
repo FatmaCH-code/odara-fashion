@@ -2599,3 +2599,7 @@ footer li {
 .admin-gift-row:last-child { border-bottom: none; }
 .admin-gift-row.is-on { background: #F8F2E8; }
 .admin-gift-row img, .admin-gift-ph { width: 36px; height: 44px; border-radius: 4px; object-fit: cover; background: #E8D9C4; flex-shrink: 0; }
+
+/* ---- Offers: save bar that stays visible ---- */
+.admin-savebar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; padding: 0.85rem 1.1rem; background: #fff; border: 1px solid #E8D9C4; border-radius: 12px; box-shadow: 0 -6px 20px rgba(44, 44, 44, 0.06); color: #6b625a; }
+.admin-savebar.is-dirty { border-color: #C9A876; background: #FBF6EE; color: #8a6a3f; font-weight: 500; }

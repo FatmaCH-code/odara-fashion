@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { loadSiteSettings, adminSaveSiteSettings } from '../../services/settings'
 import { ZONES, DEFAULT_ZONE_FEES, DEFAULT_INTERNATIONAL_FEE } from '../../utils/shippingZones'
-import { adminListProducts } from '../../services/products'
+import { adminListProducts, adminSetProductSale } from '../../services/products'
 import { isFashion } from '../../utils/categories'
 
 const Toggle = ({ on, onChange, label }) => (
@@ -12,15 +12,26 @@ const Toggle = ({ on, onChange, label }) => (
 
 export default function OffersPanel() {
   const [form, setForm] = useState(null)
+  const [savedJson, setSavedJson] = useState('')   // what's in the database, to spot unsaved changes
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
   const [products, setProducts] = useState([])
   const [giftSearch, setGiftSearch] = useState('')
+  const [saleSearch, setSaleSearch] = useState('')
 
-  useEffect(() => { loadSiteSettings(true).then(setForm) }, [])
+  useEffect(() => { loadSiteSettings(true).then(f => { setForm(f); setSavedJson(JSON.stringify(f)) }) }, [])
   useEffect(() => { adminListProducts().then(setProducts).catch(() => {}) }, [])
+
+  const dirty = useMemo(() => !!form && JSON.stringify(form) !== savedJson, [form, savedJson])
+  // Warn before closing / reloading the tab with unsaved offers.
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e) => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
 
   if (!form) return <p className="text-2C2C2C/50">Loading…</p>
 
@@ -28,6 +39,21 @@ export default function OffersPanel() {
   const setBar = (patch) => setForm(f => ({ ...f, announcement: { ...f.announcement, ...patch } }))
   const setShip = (patch) => setForm(f => ({ ...f, shipping: { ...f.shipping, ...patch } }))
   const setBogo = (patch) => setForm(f => ({ ...f, bogo: { ...f.bogo, ...patch } }))
+  const setSale = (patch) => setForm(f => ({ ...f, sale: { ...f.sale, ...patch } }))
+
+  // ---- "% off" sale ----
+  const salePct = Math.min(90, Math.max(1, parseInt(form.sale.percent) || 0))
+  const saleIds = (form.sale.ids || []).map(Number)
+  const appliedIds = (form.sale.applied || []).map(Number)
+  const toggleSale = (id) => setSale({ ids: saleIds.includes(id) ? saleIds.filter(x => x !== id) : [...saleIds, id] })
+  const saleItems = saleIds.map(id => products.find(p => Number(p.id) === id)).filter(Boolean)
+  // The full price of a product, even if it's currently discounted.
+  const fullPrice = (p) => (p.originalPrice && (appliedIds.includes(Number(p.id)) || p.originalPrice > p.price)) ? p.originalPrice : p.price
+  const salePrice = (base) => Math.round(base * (100 - salePct)) / 100
+  const sq = saleSearch.trim().toLowerCase()
+  const salePickable = products
+    .filter(p => !sq || p.name.toLowerCase().includes(sq) || (p.category || '').toLowerCase().includes(sq))
+    .sort((a, b) => a.name.localeCompare(b.name))
 
   const giftIds = (form.bogo.freeIds || []).map(Number)
   const toggleGift = (id) => setBogo({ freeIds: giftIds.includes(id) ? giftIds.filter(x => x !== id) : [...giftIds, id] })
@@ -54,9 +80,47 @@ export default function OffersPanel() {
       // Only keep gift ids that still exist (a deleted product can't be a gift).
       const freeIds = [...new Set(giftIds)].filter(id => !products.length || products.some(p => Number(p.id) === id))
       if (form.bogo.enabled && freeIds.length === 0) throw new Error('Pick at least one free gift piece for “Buy one, get one free”, or switch it off.')
-      const next = { ...form, welcomeOffer: { ...form.welcomeOffer, percent, code, delaySeconds }, shipping: { flatFee, freeOver, byZone: form.shipping.byZone !== false, zones, international }, bogo: { enabled: !!form.bogo.enabled, freeIds } }
+
+      // "% off" sale: put the chosen products on sale, take the others back to full price.
+      const exists = (id) => products.some(p => Number(p.id) === id)
+      const chosen = [...new Set(saleIds)].filter(exists)
+      if (form.sale.enabled && chosen.length === 0) throw new Error('Pick at least one product for the % off sale, or switch it off.')
+      if (form.sale.enabled && !parseInt(form.sale.percent)) throw new Error('Enter the sale % (for example 30).')
+      const wanted = form.sale.enabled ? chosen : []
+      if ((wanted.length || appliedIds.length) && !products.length) throw new Error('Products are still loading — try again in a second.')
+      let applied = appliedIds.filter(exists)
+      let saleError = null
+      try {
+        for (const id of applied.filter(id => !wanted.includes(id))) {
+          const p = products.find(x => Number(x.id) === id)
+          if (p.originalPrice) await adminSetProductSale(id, { price: p.originalPrice, originalPrice: null, isSale: false })
+          applied = applied.filter(x => x !== id)
+        }
+        for (const id of wanted) {
+          const p = products.find(x => Number(x.id) === id)
+          const base = fullPrice(p)
+          const price = salePrice(base)
+          if (p.price !== price || p.originalPrice !== base || !p.isSale) {
+            await adminSetProductSale(id, { price, originalPrice: base, isSale: true })
+          }
+          if (!applied.includes(id)) applied.push(id)
+        }
+      } catch (err) {
+        saleError = err   // still save what was done, so the next save can finish the job
+      }
+
+      const next = {
+        ...form,
+        welcomeOffer: { ...form.welcomeOffer, percent, code, delaySeconds },
+        shipping: { flatFee, freeOver, byZone: form.shipping.byZone !== false, zones, international },
+        bogo: { enabled: !!form.bogo.enabled, freeIds },
+        sale: { enabled: !!form.sale.enabled, percent: salePct, ids: chosen, applied },
+      }
       await adminSaveSiteSettings(next)
       setForm(next)
+      setSavedJson(JSON.stringify(next))
+      adminListProducts().then(setProducts).catch(() => {})
+      if (saleError) throw new Error(`Saved, but some sale prices couldn't be updated: ${saleError.message}. Press Save again.`)
       setMessage('Saved — the site updates on the next page load.')
     } catch (err) {
       setError(err.message)
@@ -110,6 +174,68 @@ export default function OffersPanel() {
         <label className="admin-label">Extra message (optional)</label>
         <input className="admin-input" value={form.announcement.text} onChange={(e) => setBar({ text: e.target.value })} />
         <p className="text-xs text-2C2C2C/50 mt-2">Leave empty to show only your real offers.</p>
+      </div>
+
+      <div className="admin-panel-card mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="font-playfair text-lg">% off sale</h2>
+            <p className="text-xs text-2C2C2C/50">
+              Pick products and a %. On save, their price drops and the old price shows crossed out with a “−{salePct}%” tag.
+              Switch it off (or untick a product) and save to put prices back.
+            </p>
+          </div>
+          <Toggle on={!!form.sale.enabled} onChange={(v) => setSale({ enabled: v })} label="% off sale on/off" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 mb-4">
+          <div>
+            <label className="admin-label">Discount %</label>
+            <input className="admin-input" type="number" min="1" max="90" value={form.sale.percent} onChange={(e) => setSale({ percent: e.target.value })} />
+          </div>
+          <div className="flex items-end">
+            <button type="button" className="admin-btn-secondary" onClick={() => setSale({ ids: [] })} disabled={saleIds.length === 0}>Clear all</button>
+          </div>
+        </div>
+
+        <p className="admin-label">Products on sale ({saleItems.length})</p>
+        {saleItems.length === 0 ? (
+          <p className="text-xs text-2C2C2C/50 mb-4">None yet — tick products below.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2 mb-4">
+            {saleItems.map(p => (
+              <span key={p.id} className="admin-gift-chip">
+                {p.image && <img src={p.image} alt="" />}
+                {p.name} · ${salePrice(fullPrice(p)).toFixed(2)}
+                <button type="button" onClick={() => toggleSale(Number(p.id))} aria-label={`Remove ${p.name}`}>×</button>
+              </span>
+            ))}
+          </div>
+        )}
+
+        <input className="admin-input mb-3" placeholder="Search products to put on sale…" value={saleSearch} onChange={(e) => setSaleSearch(e.target.value)} />
+        <div className="admin-gift-list">
+          {salePickable.map(p => {
+            const on = saleIds.includes(Number(p.id))
+            const base = fullPrice(p)
+            return (
+              <label key={p.id} className={`admin-gift-row ${on ? 'is-on' : ''}`}>
+                <input type="checkbox" checked={on} onChange={() => toggleSale(Number(p.id))} />
+                {p.image ? <img src={p.image} alt="" /> : <span className="admin-gift-ph" />}
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-medium truncate">{p.name}</span>
+                  <span className="block text-xs text-2C2C2C/50">{p.category}</span>
+                </span>
+                <span className="text-sm text-right">
+                  {on
+                    ? <><s className="text-2C2C2C/40 mr-1">${Number(base).toFixed(2)}</s>${salePrice(base).toFixed(2)}</>
+                    : <>${Number(base).toFixed(2)}</>}
+                </span>
+              </label>
+            )
+          })}
+          {salePickable.length === 0 && <p className="text-xs text-2C2C2C/50 p-3">No products match.</p>}
+        </div>
       </div>
 
       <div className="admin-panel-card mb-6">
@@ -219,7 +345,10 @@ export default function OffersPanel() {
 
       {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
       {message && <p className="text-sm text-green-700 mb-3">{message}</p>}
-      <button type="submit" className="admin-btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
+      <div className={`admin-savebar ${dirty ? 'is-dirty' : ''}`}>
+        <span className="text-sm">{dirty ? 'You have unsaved changes' : 'All changes saved'}</span>
+        <button type="submit" className="admin-btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
+      </div>
     </form>
   )
 }
