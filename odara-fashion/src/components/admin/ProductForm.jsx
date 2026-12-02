@@ -360,8 +360,8 @@ export default function ProductForm({ product, onSave, onCancel, categories, bra
             <div className="col-span-2">
               <label className="admin-label">{scentMode ? 'Sizes (bottle)' : 'Sizes (US)'}</label>
               <p className="text-xs text-2C2C2C/45 mb-2">
-                Used only if this product has no colors or names below — once you add one, set its sizes on its own card
-                instead (each has its own independent list). Tap a size, or type any size you like and press Enter.
+                Sizes for this product — and for every color or name below that has no sizes of its own.
+                Tap a size, or type any size you like and press Enter.
               </p>
               <SizePicker value={form.sizes || []} onChange={setSizes} groups={sizeGroups} placeholder={scentMode ? 'e.g. 75 ml' : 'e.g. One size'} />
               {(form.colors || []).length === 0 && sizePriceBlock}
@@ -442,7 +442,15 @@ export default function ProductForm({ product, onSave, onCancel, categories, bra
                         </div>
                       </div>
 
-                      <p className="text-xs text-2C2C2C/45 mt-3 mb-1.5">Sizes available in {c.name}</p>
+                      <p className="text-xs text-2C2C2C/45 mt-3 mb-1.5">
+                        Sizes available in {c.name}{(c.sizes || []).length === 0
+                          ? ((form.sizes || []).length
+                            ? ` — none: uses the general sizes (${form.sizes.join(', ')})`
+                            : Object.values(form.sizePrices || {}).some(v => parseFloat(v) > 0) && allSizes.length
+                              ? ` — none: offers all sizes (${allSizes.join(', ')})`
+                              : '')
+                          : ' (only these)'}
+                      </p>
                       <SizePicker small value={c.sizes || []} onChange={(sizes) => setColorSizes(i, sizes)} groups={sizeGroups} placeholder={scentMode ? 'e.g. 75 ml' : 'e.g. One size'} />
                     </div>
                   ))}

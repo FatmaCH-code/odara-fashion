@@ -215,7 +215,7 @@ export default function ProductPage() {
                 <h3 className="font-playfair text-xl mb-4">Product Details</h3>
                 <ul className="space-y-2 text-sm text-2C2C2C/70">
                   <li>• {product.brand ? `${product.brand} · ${product.category}` : product.category}</li>
-                  {(product.sizes && product.sizes.length > 0) && <li>• Sizes available: {sizesFor(product, null).join(', ')}</li>}
+                  {sizesFor(product, null).length > 0 && <li>• Sizes available: {sizesFor(product, null).join(', ')}</li>}
                   {Number(settings.shipping.freeOver) > 0 && Number(settings.shipping.flatFee) > 0 && <li>• Free shipping on orders over ${Number(settings.shipping.freeOver)}</li>}
                 </ul>
               </div>
