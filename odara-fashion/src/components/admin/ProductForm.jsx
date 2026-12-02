@@ -6,7 +6,7 @@ import { PERFUME_BRANDS, PERFUME_CATEGORY, OIL_CATEGORY, isPerfumeCategory, isOi
 
 const EMPTY = {
   name: '', price: '', originalPrice: '', category: '', brand: '', images: [],
-  isNew: false, isSale: false, isBest: false, stock: 20, description: '', colors: [], sizes: [],
+  isNew: false, isSale: false, isBest: false, stock: 20, description: '', colors: [], sizes: [], sizePrices: {},
 }
 
 export default function ProductForm({ product, onSave, onCancel, categories, brands }) {
@@ -16,13 +16,16 @@ export default function ProductForm({ product, onSave, onCancel, categories, bra
     price: product.price ?? '',
     originalPrice: product.originalPrice ?? '',
     images: product.images && product.images.length > 0 ? product.images : (product.image ? [product.image] : []),
+    sizePrices: Object.fromEntries(Object.entries(product.sizePrices || {}).map(([k, v]) => [k, String(v)])),
   } : EMPTY)
+  const hadSizePrices = !!product && Object.keys(product.sizePrices || {}).length > 0
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [colorName, setColorName] = useState('')
   const [colorHex, setColorHex] = useState('#c9a876')
-  const [variantKind, setVariantKind] = useState(null) // 'color' | 'name' (null = pick a sensible default)
+  const [variantKind, setVariantKind] = useState(null) // 'color' | 'name' | 'size' (null = pick a sensible default)
+  const [sizeOptPrice, setSizeOptPrice] = useState('')
   const [urlInput, setUrlInput] = useState('')
 
   // Built-in sections are always offered, even before any product uses them.
@@ -98,6 +101,33 @@ export default function ProductForm({ product, onSave, onCancel, categories, bra
     setForm(f => ({ ...f, colors: f.colors.filter((_, i) => i !== idx) }))
   }
 
+  // Every size this product is sold in (general list + each color's own list), for "Price for each size".
+  const allSizes = [...new Set([...(form.sizes || []), ...(form.colors || []).flatMap(c => c.sizes || [])])]
+  const setSizePrice = (size, value) => setForm(f => ({ ...f, sizePrices: { ...(f.sizePrices || {}), [size]: value } }))
+
+  // "Size" in the option menu: add a size with its own price in one go.
+  const addSizeOption = () => {
+    const size = colorName.trim()
+    if (!size) return
+    if (allSizes.some(x => x.toLowerCase() === size.toLowerCase())) {
+      setError(`Size "${size}" is already there — set its price below.`)
+      return
+    }
+    setError('')
+    setForm(f => {
+      const hasVariants = (f.colors || []).length > 0
+      return {
+        ...f,
+        // With colors/names, the size is added to each of them; otherwise to the general list.
+        sizes: hasVariants ? f.sizes : [...(f.sizes || []), size],
+        colors: hasVariants ? f.colors.map(c => ({ ...c, sizes: [...(c.sizes || []), size] })) : f.colors,
+        sizePrices: sizeOptPrice ? { ...(f.sizePrices || {}), [size]: sizeOptPrice } : f.sizePrices,
+      }
+    })
+    setColorName('')
+    setSizeOptPrice('')
+  }
+
   // General size list — only used for products with no colors/names.
   const setSizes = (sizes) => setForm(f => ({ ...f, sizes }))
 
@@ -137,16 +167,40 @@ export default function ProductForm({ product, onSave, onCancel, categories, bra
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
-    if (!form.name || !form.price || !form.category) {
-      setError('Name, price and category are required.')
+    if (!form.name || !form.category) {
+      setError('Name and category are required.')
       return
+    }
+    // Only keep prices of sizes the product really has.
+    const sizePrices = {}
+    for (const sz of allSizes) {
+      const v = parseFloat((form.sizePrices || {})[sz])
+      if (v > 0) sizePrices[sz] = Math.round(v * 100) / 100
+    }
+    let price = parseFloat(form.price)
+    const pricedSizes = allSizes.filter(sz => sizePrices[sz])
+    if (!(price > 0) && pricedSizes.length === 0) {
+      // No price at all: allowed — the shop shows "Price on request" and it can't be bought online.
+      price = 0
+    } else if (!(price > 0)) {
+      // No main price but some sizes have one: every size needs its own — the lowest one becomes the "from" price.
+      const priced = pricedSizes
+      if (allSizes.length === 0 || priced.length < allSizes.length) {
+        setError(allSizes.length === 0
+          ? 'Add a price — or add sizes and give each one its own price.'
+          : `Give every size a price (missing: ${allSizes.filter(sz => !sizePrices[sz]).join(', ')}), or fill in the main price.`)
+        return
+      }
+      price = Math.min(...Object.values(sizePrices))
     }
     setSaving(true)
     try {
       await onSave({
         ...form,
         brand: isPerfumeCategory(form.category) ? (form.brand || '').trim() : '',
-        price: parseFloat(form.price),
+        price,
+        sizePrices,
+        hadSizePrices,
         originalPrice: form.originalPrice ? parseFloat(form.originalPrice) : undefined,
         stock: parseInt(form.stock) || 0,
       })
@@ -155,6 +209,31 @@ export default function ProductForm({ product, onSave, onCancel, categories, bra
       setSaving(false)
     }
   }
+
+  const sizePriceBlock = allSizes.length > 0 && (
+    <div className="admin-size-prices">
+      <p className="admin-label">Price for each size</p>
+      <p className="text-xs text-2C2C2C/45 mb-2">
+        Leave a box empty and that size costs the main price{Number(form.price) > 0 ? ` ($${form.price})` : ''}.
+      </p>
+      <div className="admin-size-price-grid">
+        {allSizes.map(sz => (
+          <label key={sz} className="admin-size-price-row">
+            <span>{sz}</span>
+            <span className="admin-size-price-input">
+              <em>$</em>
+              <input
+                type="number" step="0.01" min="0" inputMode="decimal"
+                value={(form.sizePrices || {})[sz] ?? ''}
+                placeholder={Number(form.price) > 0 ? String(form.price) : 'Price'}
+                onChange={(e) => setSizePrice(sz, e.target.value)}
+              />
+            </span>
+          </label>
+        ))}
+      </div>
+    </div>
+  )
 
   return (
     <div className="admin-modal-backdrop" onClick={onCancel}>
@@ -173,8 +252,8 @@ export default function ProductForm({ product, onSave, onCancel, categories, bra
             </div>
 
             <div>
-              <label className="admin-label">Price *</label>
-              <input type="number" step="0.01" className="admin-input" value={form.price} onChange={set('price')} required />
+              <label className="admin-label">Price</label>
+              <input type="number" step="0.01" min="0" className="admin-input" value={form.price} onChange={set('price')} placeholder="Optional — empty = “Price on request”" />
             </div>
             <div>
               <label className="admin-label">Original Price (if on sale)</label>
@@ -285,6 +364,7 @@ export default function ProductForm({ product, onSave, onCancel, categories, bra
                 instead (each has its own independent list). Tap a size, or type any size you like and press Enter.
               </p>
               <SizePicker value={form.sizes || []} onChange={setSizes} groups={sizeGroups} placeholder={scentMode ? 'e.g. 75 ml' : 'e.g. One size'} />
+              {(form.colors || []).length === 0 && sizePriceBlock}
             </div>
 
             <div className="col-span-2">
@@ -297,18 +377,30 @@ export default function ProductForm({ product, onSave, onCancel, categories, bra
                 <select className="admin-input variant-kind" value={kind} onChange={(e) => setVariantKind(e.target.value)} aria-label="Type of option">
                   <option value="color">Color</option>
                   <option value="name">Name</option>
+                  <option value="size">Size</option>
                 </select>
                 <input
                   className="admin-input flex-1"
-                  placeholder={kind === 'name' ? 'Name (e.g. Khamrah)' : 'Color name (e.g. Black)'}
+                  placeholder={kind === 'name' ? 'Name (e.g. Khamrah)' : kind === 'size' ? (scentMode ? 'Size (e.g. 100 ml)' : 'Size (e.g. M)') : 'Color name (e.g. Black)'}
                   value={colorName}
                   onChange={(e) => setColorName(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addVariant() } }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); kind === 'size' ? addSizeOption() : addVariant() } }}
                 />
                 {kind === 'color' && (
                   <input type="color" value={colorHex} onChange={(e) => setColorHex(e.target.value)} className="admin-color-picker" />
                 )}
-                <button type="button" onClick={addVariant} className="admin-btn-secondary">Add</button>
+                {kind === 'size' && (
+                  <span className="admin-size-price-input admin-size-opt-price">
+                    <em>$</em>
+                    <input
+                      type="number" step="0.01" min="0" inputMode="decimal" placeholder="Price"
+                      value={sizeOptPrice}
+                      onChange={(e) => setSizeOptPrice(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSizeOption() } }}
+                    />
+                  </span>
+                )}
+                <button type="button" onClick={kind === 'size' ? addSizeOption : addVariant} className="admin-btn-secondary">Add</button>
               </div>
 
               {(form.colors || []).length > 0 && (
@@ -356,6 +448,7 @@ export default function ProductForm({ product, onSave, onCancel, categories, bra
                   ))}
                 </div>
               )}
+              {(form.colors || []).length > 0 && sizePriceBlock}
             </div>
           </div>
 

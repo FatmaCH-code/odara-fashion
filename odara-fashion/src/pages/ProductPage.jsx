@@ -4,6 +4,7 @@ import { useCartStore } from '../store/cartStore'
 import { useProducts } from '../hooks/useProducts'
 import { useUiStore } from '../store/uiStore'
 import { buildCartItem, sizesFor } from '../utils/cartItem'
+import { priceFor, priceLabel, hasSizePrices, isPriceOnRequest } from '../utils/sizePrice'
 import ProductReviews from '../components/ProductReviews'
 import StarRating from '../components/StarRating'
 import { useReviews, summarize } from '../hooks/useReviews'
@@ -110,8 +111,9 @@ export default function ProductPage() {
               <p className="product-category-label">{product.brand ? `${product.brand} · ${product.category}` : product.category}</p>
               <h1 className="text-4xl font-playfair text-2C2C2C mb-4">{product.name}</h1>
               <p className="text-3xl text-C9A876 font-semibold mb-6">
-                ${product.price}
-                {product.originalPrice && (
+                {/* Each size can have its own price: show it once a size is picked, "From $X" before. */}
+                {isPriceOnRequest(product) || (hasSizePrices(product) && !selectedSize) ? priceLabel(product) : `$${priceFor(product, selectedSize)}`}
+                {product.originalPrice && priceFor(product, selectedSize) === Number(product.price) && !(hasSizePrices(product) && !selectedSize) && (
                   <span className="ml-3 text-xl line-through text-2C2C2C/40">${product.originalPrice}</span>
                 )}
               </p>
@@ -202,7 +204,12 @@ export default function ProductPage() {
               </div>
 
               {sizeError && <p className="qa-error" role="alert">{sizeError}</p>}
-              <button onClick={handleAddToCart} className="btn-gold w-full mb-4">Add to Cart</button>
+              {isPriceOnRequest(product) ? (<>
+              <a href="https://www.instagram.com/odarafashionplace/" target="_blank" rel="noopener noreferrer" className="btn-gold w-full mb-2 text-center block">Price on request — message us</a>
+              <p className="text-sm text-2C2C2C/60 mb-4 text-center">or email <a className="underline" href="mailto:Odarafashionplace@gmail.com">Odarafashionplace@gmail.com</a></p>
+              </>) : (
+                <button onClick={handleAddToCart} className="btn-gold w-full mb-4">Add to Cart</button>
+              )}
 
               <div className="mt-12 pt-8 border-t border-E8D9C4">
                 <h3 className="font-playfair text-xl mb-4">Product Details</h3>

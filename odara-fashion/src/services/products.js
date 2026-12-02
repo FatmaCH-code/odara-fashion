@@ -16,6 +16,7 @@ function fromRow(row) {
     images,
     colors: row.colors || [],
     sizes: row.sizes || [],
+    sizePrices: row.size_prices && typeof row.size_prices === 'object' ? row.size_prices : {},
     isNew: row.is_new,
     isSale: row.is_sale,
     isBest: !!row.is_best,
@@ -33,6 +34,8 @@ function toRow(product) {
   const orders = {}
   if (product.newOrder !== undefined) orders.new_order = product.newOrder
   if (product.bestOrder !== undefined) orders.best_order = product.bestOrder
+  // "Price for each size" needs sql/size_prices.sql; only sent when used, so other saves never depend on it.
+  if (product.sizePrices && (Object.keys(product.sizePrices).length > 0 || product.hadSizePrices)) orders.size_prices = product.sizePrices
   return {
     ...orders,
     name: product.name,

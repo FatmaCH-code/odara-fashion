@@ -52,6 +52,7 @@ export default function OffersPanel() {
   const salePrice = (base) => Math.round(base * (100 - salePct)) / 100
   const sq = saleSearch.trim().toLowerCase()
   const salePickable = products
+    .filter(p => Number(p.price) > 0)
     .filter(p => !sq || p.name.toLowerCase().includes(sq) || (p.category || '').toLowerCase().includes(sq))
     .sort((a, b) => a.name.localeCompare(b.name))
 
@@ -61,6 +62,7 @@ export default function OffersPanel() {
   const q = giftSearch.trim().toLowerCase()
   // Clothing first (that's what the offer is about), then everything else.
   const pickable = products
+    .filter(p => Number(p.price) > 0)
     .filter(p => !q || p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q))
     .sort((a, b) => Number(isFashion(b)) - Number(isFashion(a)) || a.name.localeCompare(b.name))
 

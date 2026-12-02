@@ -164,6 +164,12 @@ BEGIN
   v_priced   := public.price_cart(p_items);
   v_subtotal := (v_priced->>'subtotal')::numeric;
 
+  -- A product saved without a price is "Price on request": it can't be ordered online.
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(v_priced->'items') x WHERE coalesce((x->>'price')::numeric, 0) <= 0) THEN
+    RAISE EXCEPTION '"%" is price on request — please message us to order it.',
+      (SELECT x->>'name' FROM jsonb_array_elements(v_priced->'items') x WHERE coalesce((x->>'price')::numeric, 0) <= 0 LIMIT 1);
+  END IF;
+
   -- Buy one, get one free (Admin -> Offers)
   v_bogo     := public.apply_bogo(v_priced->'items');
   v_items    := v_bogo->'items';

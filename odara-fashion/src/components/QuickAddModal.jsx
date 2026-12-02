@@ -5,6 +5,7 @@ import { X } from 'lucide-react'
 import { useCartStore } from '../store/cartStore'
 import { useUiStore } from '../store/uiStore'
 import { buildCartItem, sizesFor } from '../utils/cartItem'
+import { priceFor, priceLabel, hasSizePrices, isPriceOnRequest } from '../utils/sizePrice'
 
 // "Quick add" from any product card: pick color + size, add, and the bag slides open.
 export default function QuickAddModal() {
@@ -59,8 +60,8 @@ export default function QuickAddModal() {
           <p className="qa-cat">{product.brand || product.category}</p>
           <h3 className="qa-name">{product.name}</h3>
           <p className="qa-price">
-            ${product.price}
-            {product.originalPrice && <span>${product.originalPrice}</span>}
+            {isPriceOnRequest(product) || (hasSizePrices(product) && !size) ? priceLabel(product) : `$${priceFor(product, size)}`}
+            {product.originalPrice && priceFor(product, size) === Number(product.price) && !(hasSizePrices(product) && !size) && <span>${product.originalPrice}</span>}
           </p>
 
           {product.colors && product.colors.length > 0 && (
@@ -96,7 +97,9 @@ export default function QuickAddModal() {
           )}
 
           {error && <p className="qa-error" role="alert">{error}</p>}
-          <button type="button" className="btn-gold qa-add" onClick={add}>Add to bag</button>
+          {isPriceOnRequest(product)
+            ? <Link to={`/product/${product.id}`} className="btn-gold qa-add text-center" onClick={close}>Price on request — see details</Link>
+            : <button type="button" className="btn-gold qa-add" onClick={add}>Add to bag</button>}
           <Link to={`/product/${product.id}`} className="qa-details" onClick={close}>View full details</Link>
         </div>
       </div>

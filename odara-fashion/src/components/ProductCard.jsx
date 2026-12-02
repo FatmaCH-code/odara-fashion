@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react'
 import { useUiStore } from '../store/uiStore'
 import { useReviews, summarize } from '../hooks/useReviews'
 import StarRating from './StarRating'
+import { priceLabel, hasSizePrices, isPriceOnRequest } from '../utils/sizePrice'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import { bogoActive, giftIdSet } from '../utils/bogo'
 
@@ -33,7 +34,7 @@ export default function ProductCard({ product, isSale, isNew }) {
         </Link>
 
         {/* Desktop: slides up over the photo on hover. Touch screens: a round "+" in the corner. */}
-        <button
+        {!isPriceOnRequest(product) && <button
           type="button"
           className="quick-add-btn"
           aria-label={`Quick add ${product.name}`}
@@ -41,7 +42,7 @@ export default function ProductCard({ product, isSale, isNew }) {
         >
           <Plus className="quick-add-icon" />
           <span className="quick-add-text">Quick add</span>
-        </button>
+        </button>}
       </div>
 
       <Link to={`/product/${product.id}`} className="product-card-link">
@@ -55,8 +56,8 @@ export default function ProductCard({ product, isSale, isNew }) {
             </p>
           )}
           <p className="product-price-premium">
-            ${product.price}
-            {product.originalPrice && (
+            {priceLabel(product)}
+            {product.originalPrice && !hasSizePrices(product) && (
               <span className="ml-2 text-sm line-through text-2C2C2C/40">${product.originalPrice}</span>
             )}
           </p>
