@@ -128,6 +128,19 @@ REVOKE ALL ON FUNCTION public.apply_bogo(jsonb) FROM public, anon, authenticated
 GRANT EXECUTE ON FUNCTION public.apply_bogo(jsonb) TO service_role;
 
 
+-- Shipping-zone helper used by create_order() below (also in shipping_zones.sql).
+CREATE OR REPLACE FUNCTION public.ship_zone(p_state text) RETURNS int
+LANGUAGE sql IMMUTABLE AS $z$
+  SELECT CASE
+    WHEN p_state IN ('OH','MI','IN','KY','WV','PA') THEN 1
+    WHEN p_state IN ('NY','NJ','MD','DE','DC','VA','IL','WI','TN','NC') THEN 2
+    WHEN p_state IN ('MA','CT','RI','NH','VT','ME','SC','GA','AL','MS','MO','IA','MN','AR') THEN 3
+    WHEN p_state IN ('FL','LA','TX','OK','KS','NE','SD','ND','CO') THEN 4
+    WHEN p_state IN ('WY','MT','ID','UT','NV','AZ','NM','WA','OR','CA','AK','HI') THEN 5
+    ELSE NULL
+  END
+$z$;
+
 -- create_order(): same as RUN_ME_FIRST.sql (shipping by distance) + "buy one get one free".
 CREATE OR REPLACE FUNCTION public.create_order(
   p_name text, p_email text, p_phone text, p_address text, p_items jsonb,
