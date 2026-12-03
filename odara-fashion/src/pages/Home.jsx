@@ -126,7 +126,10 @@ export default function Home() {
       {/* Piece of the week (Admin → New & Best) — otherwise the "Our craft" story */}
       {weekly ? (
       <section className="story-banner weekly-banner">
-        <Link to={`/product/${weekly.id}`} className="story-photo weekly-photo" style={{ backgroundImage: `url(${weekly.image})` }} aria-label={weekly.name}>
+        <Link to={`/product/${weekly.id}`} className="weekly-photo" aria-label={weekly.name}>
+          {/* Soft blurred copy fills the space; the real photo is always shown whole (never cropped or stretched). */}
+          <span className="weekly-photo-bg" style={{ backgroundImage: `url(${weekly.image})` }} aria-hidden="true" />
+          <img src={weekly.image} alt={weekly.name} className="weekly-photo-img" loading="lazy" />
           <span className="weekly-badge">This week</span>
         </Link>
         <Reveal className="story-copy">
