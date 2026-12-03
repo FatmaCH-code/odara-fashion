@@ -2800,3 +2800,14 @@ button.offers-tile:hover { transform: translateY(-4px); box-shadow: 0 18px 40px 
 @media (max-width: 1100px) { .aff-admin-top { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .aff-admin-stats { grid-template-columns: 1fr; } }
 .nav-dd-panel .nav-dd-affiliate { color: #a5825a !important; font-weight: 600; }
+
+/* ---- Piece of the week (home) ---- */
+.weekly-photo { position: relative; display: block; background-size: cover; background-position: center top; transition: filter .4s; }
+.weekly-photo:hover { filter: brightness(1.04); }
+.weekly-badge { position: absolute; top: 1.4rem; left: 1.4rem; padding: 0.45rem 1rem; border-radius: 999px; background: #C9A876; color: #1c1815; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; box-shadow: 0 8px 20px rgba(0,0,0,0.18); }
+.weekly-price { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: #a5825a; margin: -0.4rem 0 1rem; }
+.weekly-price s { font-size: 1.05rem; color: rgba(44,44,44,0.4); margin-right: 0.4rem; }
+.weekly-note { margin-top: 1.8rem; font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(44,44,44,0.45); }
+/* admin */
+.weekly-admin-now { font-size: 0.85rem; padding: 0.6rem 0.8rem; background: #FBF6EE; border: 1px solid #E8D9C4; border-radius: 8px; margin-bottom: 0.8rem; }
+.weekly-admin .featured-list li.is-current { background: #FBF6EE; border-color: #C9A876; }

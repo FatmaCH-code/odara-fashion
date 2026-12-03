@@ -14,6 +14,8 @@ export const DEFAULT_SETTINGS = {
   sale: { enabled: false, percent: 30, ids: [], applied: [] },
   // Admin → Affiliates: commission % shown next to each affiliate's sales.
   affiliate: { commission: 10 },
+  // Home page "Piece of the week": product ids in rotation order — one is shown per week (changes every Monday).
+  weekly: { ids: [] },
 }
 
 const merge = (v) => ({
@@ -23,6 +25,7 @@ const merge = (v) => ({
   bogo: { ...DEFAULT_SETTINGS.bogo, ...((v && v.bogo) || {}) },
   sale: { ...DEFAULT_SETTINGS.sale, ...((v && v.sale) || {}) },
   affiliate: { ...DEFAULT_SETTINGS.affiliate, ...((v && v.affiliate) || {}) },
+  weekly: { ...DEFAULT_SETTINGS.weekly, ...((v && v.weekly) || {}) },
 })
 
 let cached = null

@@ -15,6 +15,8 @@ import storyImage from '../assets/hero/story.webp'
 import { useProducts } from '../hooks/useProducts'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import { isPerfume, isOil } from '../utils/categories'
+import { pieceOfTheWeek } from '../utils/weekly'
+import { priceLabel } from '../utils/sizePrice'
 
 function SectionHead({ title, subtitle, to, linkLabel = 'View all', center = false }) {
   return (
@@ -64,6 +66,7 @@ export default function Home() {
   // Everything below reads the live (admin-managed) catalog.
   const { products } = useProducts()
   const { settings } = useSiteSettings()
+  const weekly = useMemo(() => pieceOfTheWeek(products, settings.weekly), [products, settings.weekly])
   const percent = settings.welcomeOffer.percent
 
   const newArrivals = products.filter(p => p.isNew).sort(byPlace('newOrder')).slice(0, 12)
@@ -120,7 +123,29 @@ export default function Home() {
         </section>
       )}
 
-      {/* Story — full-width photo + text */}
+      {/* Piece of the week (Admin → New & Best) — otherwise the "Our craft" story */}
+      {weekly ? (
+      <section className="story-banner weekly-banner">
+        <Link to={`/product/${weekly.id}`} className="story-photo weekly-photo" style={{ backgroundImage: `url(${weekly.image})` }} aria-label={weekly.name}>
+          <span className="weekly-badge">This week</span>
+        </Link>
+        <Reveal className="story-copy">
+          <span className="story-eyebrow">Piece of the week</span>
+          <h2 className="story-title">{weekly.name}</h2>
+          <p className="weekly-price">
+            {weekly.originalPrice > weekly.price && <s>${weekly.originalPrice}</s>} {priceLabel(weekly)}
+          </p>
+          {weekly.description && (
+            <p>{weekly.description.length > 260 ? `${weekly.description.slice(0, 257).trimEnd()}…` : weekly.description}</p>
+          )}
+          <div className="story-actions">
+            <Link to={`/product/${weekly.id}`} className="btn-gold">Shop this piece</Link>
+            <Link to="/shop" className="btn-outline">Shop the Collection</Link>
+          </div>
+          {(settings.weekly?.ids || []).length > 1 && <p className="weekly-note">A new piece every Monday.</p>}
+        </Reveal>
+      </section>
+      ) : (
       <section className="story-banner">
         <div className="story-photo" style={{ backgroundImage: `url(${storyImage})` }} role="img" aria-label="Close-up of embroidered abaya sleeves" />
         <Reveal className="story-copy">
@@ -136,6 +161,7 @@ export default function Home() {
           </div>
         </Reveal>
       </section>
+      )}
 
       {/* Perfumes */}
       {perfumes.length > 0 && (
