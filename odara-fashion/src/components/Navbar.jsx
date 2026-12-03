@@ -65,7 +65,13 @@ export default function Navbar() {
           <Link to="/perfumery-oils" className="nav-link">Perfumery Oils</Link>
           <Link to="/muse" className="nav-link">Muse</Link>
           <Link to="/make-perfume" className="nav-link">Create</Link>
-          <Link to="/about" className="nav-link">About</Link>
+          <div className="nav-dd">
+            <Link to="/about" className="nav-link">About <ChevronDown className="nav-caret" /></Link>
+            <div className="nav-dd-panel">
+              <Link to="/about">Our Story</Link>
+              <Link to="/affiliate" className="nav-dd-affiliate">Become an Affiliate</Link>
+            </div>
+          </div>
         </div>
 
         <div className="nav-actions">
@@ -110,6 +116,7 @@ export default function Navbar() {
           <Link to="/muse">Muse</Link>
           <Link to="/make-perfume">Create Your Scent</Link>
           <Link to="/about">About</Link>
+          <Link to="/affiliate" className="nav-link-offers">Become an Affiliate</Link>
         </div>
       )}
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />

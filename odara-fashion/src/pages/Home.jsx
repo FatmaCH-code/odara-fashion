@@ -10,6 +10,7 @@ import CategoryCircles from '../components/CategoryCircles'
 import HeroSlider from '../components/HeroSlider'
 import ReviewsSection from '../components/ReviewsSection'
 import Reveal from '../components/Reveal'
+import AffiliateBand from '../components/AffiliateBand'
 import storyImage from '../assets/hero/story.webp'
 import { useProducts } from '../hooks/useProducts'
 import { useSiteSettings } from '../hooks/useSiteSettings'
@@ -174,6 +175,9 @@ export default function Home() {
           <NewsletterForm source="home" inputPlaceholder="Enter your email" buttonLabel="Subscribe" />
         </div>
       </section>
+
+      {/* Become an Odara Affiliate */}
+      <AffiliateBand />
 
       {/* Real customer reviews — small strip at the very bottom, hidden until there is an approved review */}
       <ReviewsSection />

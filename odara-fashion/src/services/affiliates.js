@@ -32,9 +32,27 @@ export async function adminListAffiliates() {
   return data
 }
 
-export async function adminSetAffiliateStatus(id, status) {
-  const { error } = await supabase.from('affiliate_applications').update({ status }).eq('id', id)
-  if (error) throw error
+export async function adminSetAffiliateStatus(id, status, code) {
+  const patch = code ? { status, code } : { status }
+  const { error } = await supabase.from('affiliate_applications').update(patch).eq('id', id)
+  if (error) {
+    if (/column .*code/i.test(error.message)) throw new Error('Run sql/affiliate_tracking.sql once in Supabase to turn on affiliate links.')
+    if (error.code === '23505') throw new Error('DUPLICATE_CODE')
+    throw error
+  }
+}
+
+// Orders that came through an affiliate link (needs sql/affiliate_tracking.sql).
+export async function adminAffiliateOrders() {
+  const { data, error } = await supabase
+    .from('orders')
+    .select('order_number, total_amount, shipping_amount, payment_status, status, affiliate_code, created_at')
+    .not('affiliate_code', 'is', null)
+  if (error) {
+    if (/affiliate_code/i.test(error.message)) return null   // tracking not installed yet
+    throw error
+  }
+  return data
 }
 
 export async function adminDeleteAffiliate(id) {

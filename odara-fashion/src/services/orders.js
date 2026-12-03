@@ -1,3 +1,4 @@
+import { getAffiliateRef } from '../utils/affiliateRef'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 
 function generateOrderNumber() {
@@ -27,7 +28,7 @@ export async function createOrder({ name, email, phone, address, items, promoCod
         'Content-Type': 'application/json',
         Authorization: `Bearer ${session?.access_token || import.meta.env.VITE_SUPABASE_ANON_KEY}`,
       },
-      body: JSON.stringify({ name, email, phone, address, items, promoCode: promoCode || null }),
+      body: JSON.stringify({ name, email, phone, address, items, promoCode: promoCode || null, ref: getAffiliateRef() }),
     })
     const data = await res.json()
     if (!res.ok) throw new Error(data.error || 'Could not start checkout.')
@@ -46,6 +47,11 @@ export async function createOrder({ name, email, phone, address, items, promoCod
     p_promo_code: promoCode || null,
   })
   if (error) throw error
+  // Credit the affiliate who sent this customer (if any). Never blocks the order.
+  const ref = getAffiliateRef()
+  if (ref) {
+    try { await supabase.rpc('tag_order_affiliate', { p_order_number: orderNumber, p_code: ref }) } catch { /* ignore */ }
+  }
   return { order_number: orderNumber }
 }
 

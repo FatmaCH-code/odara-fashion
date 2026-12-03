@@ -13,12 +13,13 @@ export default function AnnouncementBar() {
   const [index, setIndex] = useState(0)
 
   const messages = []
-  const offerMessages = new Set()   // these ones open the Offers page when clicked
+  const links = new Map()   // message → page it opens when clicked
   if (a.enabled) {
     if (Number(s.freeOver) > 0 && Number(s.flatFee) > 0) messages.push(`Free shipping on orders over $${fmt(s.freeOver)}`)
-    if (settings.sale && settings.sale.enabled && (settings.sale.applied || []).length) { const m = `${settings.sale.percent}% off selected pieces`; messages.push(m); offerMessages.add(m) }
-    if (settings.bogo && settings.bogo.enabled && (settings.bogo.freeIds || []).length) { const m = 'Buy one clothing piece, get a gift piece free'; messages.push(m); offerMessages.add(m) }
+    if (settings.sale && settings.sale.enabled && (settings.sale.applied || []).length) { const m = `${settings.sale.percent}% off selected pieces`; messages.push(m); links.set(m, '/offers') }
+    if (settings.bogo && settings.bogo.enabled && (settings.bogo.freeIds || []).length) { const m = 'Buy one clothing piece, get a gift piece free'; messages.push(m); links.set(m, '/offers') }
     if (w.enabled) messages.push(`Enjoy ${w.percent}% off your first order — join our list`)
+    { const m = 'Become an Odara Affiliate — earn with your favorites'; messages.push(m); links.set(m, '/affiliate') }
     const custom = (a.text || '').trim()
     if (custom && !messages.some(m => m.toLowerCase() === custom.toLowerCase())) messages.push(custom)
   }
@@ -35,7 +36,7 @@ export default function AnnouncementBar() {
   return (
     <div className="announcement-bar" role="region" aria-label="Announcements">
       <p key={current} className="announcement-msg">
-        {offerMessages.has(current) ? <Link to="/offers" className="announcement-link">{current} →</Link> : current}
+        {links.has(current) ? <Link to={links.get(current)} className="announcement-link">{current} →</Link> : current}
       </p>
     </div>
   )

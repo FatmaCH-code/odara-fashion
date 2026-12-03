@@ -1,7 +1,9 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import ScrollToTop from './components/ScrollToTop'
+import { captureAffiliateRef } from './utils/affiliateRef'
 import AdminGuard from './components/AdminGuard'
 import Home from './pages/Home'
 import Shop from './pages/Shop'
@@ -29,8 +31,10 @@ import './styles/globals.css'
 // The admin area is a deliberately separate interface — no storefront
 // navbar/footer there, so it doesn't get mixed up with the public site.
 function StorefrontChrome({ children }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const isAdmin = pathname.startsWith('/admin')
+  // Affiliate links: remember ?ref=CODE from any page.
+  useEffect(() => { if (!isAdmin) captureAffiliateRef(search) }, [search, isAdmin])
   return (
     <>
       {!isAdmin && <AnnouncementBar />}

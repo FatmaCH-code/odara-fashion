@@ -12,6 +12,8 @@ export const DEFAULT_SETTINGS = {
   bogo: { enabled: false, freeIds: [] },
   // "% off" sale on products the admin picks. `applied` = products whose price is currently discounted by it.
   sale: { enabled: false, percent: 30, ids: [], applied: [] },
+  // Admin → Affiliates: commission % shown next to each affiliate's sales.
+  affiliate: { commission: 10 },
 }
 
 const merge = (v) => ({
@@ -20,6 +22,7 @@ const merge = (v) => ({
   shipping: { ...DEFAULT_SETTINGS.shipping, ...((v && v.shipping) || {}) },
   bogo: { ...DEFAULT_SETTINGS.bogo, ...((v && v.bogo) || {}) },
   sale: { ...DEFAULT_SETTINGS.sale, ...((v && v.sale) || {}) },
+  affiliate: { ...DEFAULT_SETTINGS.affiliate, ...((v && v.affiliate) || {}) },
 })
 
 let cached = null

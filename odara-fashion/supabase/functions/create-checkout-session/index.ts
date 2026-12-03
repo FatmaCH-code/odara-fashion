@@ -86,7 +86,7 @@ Deno.serve(async (req: Request) => {
   let orderId: number | null = null
 
   try {
-    const { name, email, phone, address, items, promoCode } = await req.json()
+    const { name, email, phone, address, items, promoCode, ref } = await req.json()
 
     if (!Array.isArray(items) || items.length === 0) return json({ error: 'Your cart is empty.' }, 400)
 
@@ -100,6 +100,12 @@ Deno.serve(async (req: Request) => {
       p_promo_code: promoCode ? String(promoCode) : null,
     })
     if (orderError) return json({ error: orderError.message }, 400) // e.g. "Only 2 of … left in stock."
+
+    // Credit the affiliate who sent this customer (?ref=CODE link). Never blocks the checkout.
+    if (ref) {
+      const { error: refError } = await supabase.rpc('tag_order_affiliate', { p_order_number: orderNumber, p_code: String(ref).slice(0, 40) })
+      if (refError) console.warn('Affiliate tag skipped:', refError.message)
+    }
 
     const { data: order, error: loadError } = await supabase
       .from('orders')
