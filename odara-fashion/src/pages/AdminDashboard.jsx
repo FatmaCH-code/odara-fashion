@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, Routes, Route } from 'react-router-dom'
-import { LayoutDashboard, Package, Tag, FlaskConical, Star, MessageSquare, Sparkles, Percent, ShoppingBag, Mail, Users, LogOut, ExternalLink, Menu, X } from 'lucide-react'
+import { LayoutDashboard, Package, Tag, FlaskConical, Star, MessageSquare, Sparkles, Percent, ShoppingBag, Mail, Users, HeartHandshake, LogOut, ExternalLink, Menu, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import OverviewPanel from '../components/admin/OverviewPanel'
 import ProductsPanel from '../components/admin/ProductsPanel'
@@ -13,6 +13,7 @@ import BlendPanel from '../components/admin/BlendPanel'
 import OrdersPanel from '../components/admin/OrdersPanel'
 import SubscribersPanel from '../components/admin/SubscribersPanel'
 import TeamPanel from '../components/admin/TeamPanel'
+import AffiliatesPanel from '../components/admin/AffiliatesPanel'
 import odaraEmblem from '../assets/odara-emblem.png'
 
 const NAV_ITEMS = [
@@ -26,6 +27,7 @@ const NAV_ITEMS = [
   { to: '/admin/offers', icon: Percent, label: 'Offers' },
   { to: '/admin/orders', icon: ShoppingBag, label: 'Orders' },
   { to: '/admin/subscribers', icon: Mail, label: 'Subscribers' },
+  { to: '/admin/affiliates', icon: HeartHandshake, label: 'Affiliates' },
   { to: '/admin/team', icon: Users, label: 'Team' },
 ]
 
@@ -104,6 +106,7 @@ export default function AdminDashboard() {
           <Route path="offers" element={<OffersPanel />} />
           <Route path="orders" element={<OrdersPanel />} />
           <Route path="subscribers" element={<SubscribersPanel />} />
+          <Route path="affiliates" element={<AffiliatesPanel />} />
           <Route path="team" element={<TeamPanel />} />
         </Routes>
       </main>

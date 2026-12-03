@@ -46,6 +46,7 @@ export default function Footer() {
             <ul>
               <li><Link to="/">Home</Link></li>
               <li><Link to="/about">About Us</Link></li>
+              <li><Link to="/affiliate" className="footer-affiliate-link">Become an Affiliate</Link></li>
               <li><Link to="/shop">Shop All</Link></li>
               <li><Link to="/cart">Cart</Link></li>
             </ul>
